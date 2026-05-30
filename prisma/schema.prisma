@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Person {
+  id          String   @id @default(cuid())
+  lineageCode String?
+  name        String
+  aliases     String?
+  isDeceased  Boolean  @default(false)
+  gender      String?
+  birthYear   Int?
+  deathYear   Int?
+  bio         String?
+  occupation  String?
+  location    String?
+  hometown    String?
+  email       String?
+  phone       String?
+  photoUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parentRelationships PersonRelationship[] @relation("ChildInRel")
+  childRelationships  PersonRelationship[] @relation("ParentInRel")
+  spouseRel1          SpouseRelationship[] @relation("Spouse1")
+  spouseRel2          SpouseRelationship[] @relation("Spouse2")
+  photos              Photo[]
+  user                User?
+}
+
+model PersonRelationship {
+  id       String @id @default(cuid())
+  parentId String
+  childId  String
+  parent   Person @relation("ParentInRel", fields: [parentId], references: [id], onDelete: Cascade)
+  child    Person @relation("ChildInRel", fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, childId])
+}
+
+model SpouseRelationship {
+  id        String @id @default(cuid())
+  person1Id String
+  person2Id String
+  person1   Person @relation("Spouse1", fields: [person1Id], references: [id], onDelete: Cascade)
+  person2   Person @relation("Spouse2", fields: [person2Id], references: [id], onDelete: Cascade)
+
+  @@unique([person1Id, person2Id])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  role         String   @default("member")
+  approved     Boolean  @default(false)
+  personId     String?  @unique
+  person       Person?  @relation(fields: [personId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Photo {
+  id         String   @id @default(cuid())
+  url        String
+  caption    String?
+  type       String   @default("individual")
+  personId   String
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+}
